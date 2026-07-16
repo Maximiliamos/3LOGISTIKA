@@ -9,11 +9,16 @@
 /output
 *.log
 *.tsbuildinfo
+backend/db.sqlite3
+backend/staticfiles/
+__pycache__/
+*.py[cod]
 
 # Environment files
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # OS and editor files
 .DS_Store
