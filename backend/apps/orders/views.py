@@ -19,6 +19,12 @@ class VehicleViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = Vehicle.objects.all()
+
+        if self.action in {"update", "partial_update", "destroy"}:
+            if self.request.user.is_staff:
+                return queryset
+            return queryset.filter(owner=self.request.user)
+
         if self.request.user.is_authenticated:
             return queryset.filter(Q(owner=self.request.user) | Q(is_demo=True))
         return queryset.filter(is_demo=True)
@@ -39,6 +45,12 @@ class CargoOrderViewSet(viewsets.ModelViewSet):
         queryset = super().get_queryset()
         if self.action in {"list", "retrieve", "save", "book"}:
             return queryset.filter(status=OrderStatus.OPEN)
+
+        if self.action in {"update", "partial_update", "destroy"}:
+            if self.request.user.is_staff:
+                return queryset
+            return queryset.filter(created_by=self.request.user)
+
         return queryset
 
     def get_permissions(self):
@@ -46,7 +58,23 @@ class CargoOrderViewSet(viewsets.ModelViewSet):
 
     def get_vehicle(self):
         vehicle_id = self.request.query_params.get("vehicle_id")
-        return Vehicle.objects.filter(pk=vehicle_id).first() if vehicle_id else None
+        if not vehicle_id:
+            return None
+
+        queryset = Vehicle.objects.all()
+        if self.request.user.is_authenticated:
+            queryset = queryset.filter(
+                Q(owner=self.request.user) | Q(is_demo=True)
+            )
+        else:
+            queryset = queryset.filter(is_demo=True)
+
+        try:
+            return queryset.filter(pk=int(vehicle_id)).first()
+        except (TypeError, ValueError) as exc:
+            raise ValidationError(
+                {"vehicle_id": "Некорректный идентификатор машины."}
+            ) from exc
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
@@ -74,7 +102,12 @@ class CargoOrderViewSet(viewsets.ModelViewSet):
             rows = [row for row in rows if row["has_return_load"]]
         max_deadhead = request.query_params.get("max_deadhead_km")
         if max_deadhead:
-            max_value = float(max_deadhead)
+            try:
+                max_value = float(max_deadhead)
+            except (TypeError, ValueError) as exc:
+                raise ValidationError(
+                    {"max_deadhead_km": "Значение должно быть числом."}
+                ) from exc
             rows = [
                 row
                 for row in rows
@@ -134,7 +167,10 @@ class CargoOrderViewSet(viewsets.ModelViewSet):
             raise ValidationError({"vehicle_id": "Необходимо выбрать машину."})
         vehicle = get_object_or_404(Vehicle, pk=vehicle_id, owner=request.user)
         with transaction.atomic():
-            order = CargoOrder.objects.select_for_update().get(pk=pk)
+            order = get_object_or_404(
+                CargoOrder.objects.select_for_update(),
+                pk=pk,
+            )
             if order.status != OrderStatus.OPEN:
                 raise ValidationError("Заказ уже забронирован или закрыт.")
             if order.weight_kg > vehicle.capacity_kg:

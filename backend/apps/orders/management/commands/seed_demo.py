@@ -4,17 +4,19 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from apps.orders.models import BodyType, CargoOrder, OrderStatus, PaymentType, Vehicle
+from apps.orders.models import BodyType, CargoOrder, PaymentType, Vehicle
 
 
 class Command(BaseCommand):
     help = "Создаёт демонстрационного пользователя, машину и заказы."
 
     def handle(self, *args, **options):
-        user, _ = get_user_model().objects.get_or_create(username="demo")
-        user.set_password("demo-password")
-        user.save()
-        Vehicle.objects.update_or_create(
+        user, created = get_user_model().objects.get_or_create(username="demo")
+        if created:
+            user.set_password("demo-password")
+            user.save(update_fields=["password"])
+
+        Vehicle.objects.get_or_create(
             owner=user,
             name="ГАЗель Next",
             defaults={
@@ -37,7 +39,7 @@ class Command(BaseCommand):
         ]
         for index, row in enumerate(rows):
             external_id, title, origin, address, lat, lon, destination, dlat, dlon, distance, weight, body, price, customer, rating, return_load = row
-            CargoOrder.objects.update_or_create(
+            CargoOrder.objects.get_or_create(
                 source="Прямой заказ",
                 external_id=external_id,
                 defaults={
@@ -61,7 +63,6 @@ class Command(BaseCommand):
                     "customer_name": customer,
                     "customer_rating": rating,
                     "has_return_load": return_load,
-                    "status": OrderStatus.OPEN,
                 },
             )
         self.stdout.write(self.style.SUCCESS("Демонстрационные данные созданы."))
