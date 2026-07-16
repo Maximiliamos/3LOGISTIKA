@@ -40,6 +40,7 @@ docker compose up --build
 Backend по умолчанию использует SQLite:
 
 ```powershell
+Copy-Item .env.example .env
 python -m pip install -r backend\requirements.txt
 cd backend
 python manage.py migrate
@@ -64,6 +65,42 @@ python manage.py check
 python manage.py makemigrations --check --dry-run
 python -m pytest
 ```
+
+Конкурентный тест блокировок выполняется только на PostgreSQL. Полный контур:
+
+```powershell
+docker compose build backend
+docker compose run --rm `
+  -e DJANGO_SECRET_KEY=test-secret `
+  -e DATABASE_URL=postgresql://logistika:logistika@db:5432/logistika `
+  backend python -m pytest
+```
+
+## Production-конфигурация
+
+Production overlay требует явных секретов, отключает demo seed и не публикует
+порты PostgreSQL, Redis и Django наружу:
+
+```powershell
+Copy-Item .env.production.example .env.production
+# Замените все placeholder-значения в .env.production.
+docker compose --env-file .env.production `
+  -f docker-compose.yml `
+  -f docker-compose.prod.yml `
+  up --build -d
+```
+
+Frontend обращается к `/api/...` на собственном домене. Next.js перенаправляет
+эти запросы в Django по внутреннему адресу `http://backend:8000`, поэтому
+удалённому пользователю не требуется доступ к `localhost:8000`.
+
+В production обязательны:
+
+- длинный случайный `DJANGO_SECRET_KEY`;
+- `DEBUG=false`;
+- реальные `ALLOWED_HOSTS` и `CORS_ALLOWED_ORIGINS`;
+- случайный пароль PostgreSQL и согласованный `DATABASE_URL`;
+- `SEED_DEMO=false`.
 
 ## Основные API
 
