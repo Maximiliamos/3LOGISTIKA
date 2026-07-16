@@ -669,6 +669,51 @@ button {
   align-items: start;
 }
 
+.state-card {
+  min-height: 88px;
+  margin-bottom: 14px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #fff;
+  color: #677269;
+  font-size: 11px;
+}
+
+.state-card.error {
+  border-color: #efc4b4;
+  background: #fff7f3;
+  color: #9a4e32;
+}
+
+.state-card button {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--forest);
+  color: #fff;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.form-error {
+  margin: 12px 27px 0;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #fff0e9;
+  color: #a44e2e;
+  font-size: 9px;
+}
+
 .orders-list {
   display: grid;
   gap: 10px;

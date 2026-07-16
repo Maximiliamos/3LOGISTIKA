@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from apps.orders.models import BodyType, CargoOrder, PaymentType, Vehicle
+from apps.orders.models import BodyType, CargoOrder, OrderStatus, PaymentType, Vehicle
 
 
 class Command(BaseCommand):
@@ -61,6 +61,7 @@ class Command(BaseCommand):
                     "customer_name": customer,
                     "customer_rating": rating,
                     "has_return_load": return_load,
+                    "status": OrderStatus.OPEN,
                 },
             )
         self.stdout.write(self.style.SUCCESS("Демонстрационные данные созданы."))
